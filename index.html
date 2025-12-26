@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI ADEN | VOX</title>
+    <style>
+        :root { --bg: #000; --accent: #fff; --siri-blue: #4285f4; --siri-purple: #9b72cb; --siri-red: #d96570; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            background: var(--bg); color: var(--accent); 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+
+        /* كرة سيري التفاعلية */
+        .orb-container {
+            position: relative; width: 200px; height: 200px;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .orb {
+            position: absolute; width: 100%; height: 100%;
+            background: radial-gradient(circle, var(--siri-blue), var(--siri-purple), var(--siri-red));
+            border-radius: 50%; filter: blur(40px); opacity: 0.5;
+            transition: 0.5s;
+        }
+        .orb.active { animation: pulse 1.5s infinite alternate; opacity: 0.9; filter: blur(60px); }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.3); } }
+
+        .display-text {
+            width: 80%; max-width: 700px; text-align: center; margin-top: 40px;
+            font-size: 26px; font-weight: 500; min-height: 100px; line-height: 1.5;
+        }
+
+        .input-bar {
+            position: fixed; bottom: 100px; width: 60%;
+            border-bottom: 1px solid #222; display: flex; align-items: center;
+        }
+        input {
+            width: 100%; background: transparent; border: none; color: #fff;
+            padding: 15px; font-size: 18px; text-align: center; outline: none;
+        }
+
+        .dev-credit { position: fixed; bottom: 20px; font-size: 11px; color: #333; letter-spacing: 1px; }
+        
+        #visual-result { width: 100%; max-width: 500px; border-radius: 30px; margin-top: 20px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="orb-container" onclick="startVoice()">
+        <div class="orb" id="orb"></div>
+        <span style="z-index: 10; font-weight: 900; font-size: 12px; opacity: 0.5;">TAP TO SPEAK</span>
+    </div>
+
+    <div id="display" class="display-text">أنا أسمعك.. كيف يمكنني مساعدتك؟</div>
+    <img id="visual-result">
+
+    <div class="input-bar">
+        <input type="text" id="userInput" placeholder="أو اكتب أمرك هنا..." autocomplete="off">
+    </div>
+
+    <div class="dev-credit">المطور: معتز الشعيبي</div>
+
+<script>
+    const display = document.getElementById("display");
+    const orb = document.getElementById("orb");
+    const imgOutput = document.getElementById("visual-result");
+    const input = document.getElementById("userInput");
+
+    // خوارزمية التعرف على الصوت
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = SpeechRecognition ? new SpeechRecognition() : null;
+
+    if (recognition) {
+        recognition.lang = 'ar-SA';
+        recognition.continuous = false;
+        
+        recognition.onstart = () => {
+            orb.classList.add("active");
+            display.innerText = "أنا أسمعك...";
+        };
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            processCommand(transcript);
+        };
+
+        recognition.onend = () => {
+            orb.classList.remove("active");
+        };
+    }
+
+    function startVoice() {
+        if (recognition) recognition.start();
+        else alert("متصفحك لا يدعم التعرف على الصوت.");
+    }
+
+    async function processCommand(val) {
+        display.innerText = val;
+        imgOutput.style.display = "none";
+
+        try {
+            if (/ارسم|صورة|صمم/i.test(val)) {
+                display.innerText = "جاري تخليق الصورة...";
+                const url = `https://pollinations.ai/p/${encodeURIComponent(val)}?width=1024&height=1024&model=flux&nologo=true`;
+                imgOutput.src = url;
+                imgOutput.style.display = "block";
+                speak("تم تنفيذ الطلب البصري.");
+            } else {
+                const res = await fetch(`https://text.pollinations.ai/${encodeURIComponent(val)}?model=openai&system=أنت AI ADEN. المطور معتز الشعيبي. أنت نظام ذكاء اصطناعي صوتي فائق السرعة، ردودك مباشرة وذكية جداً مثل سيري.`);
+                const data = await res.text();
+                display.innerText = data;
+                speak(data);
+            }
+        } catch (e) {
+            display.innerText = "فشل الاتصال بالنواة.";
+        }
+    }
+
+    // خوارزمية النطق الصوتي (Siri Voice)
+    function speak(text) {
+        const synth = window.speechSynthesis;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ar-SA';
+        utter.rate = 1.1; // سرعة الرد
+        synth.speak(utter);
+    }
+
+    input.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+            processCommand(input.value);
+            input.value = "";
+        }
+    });
+</script>
+
+</body>
+</html>
